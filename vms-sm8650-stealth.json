@@ -1,0 +1,70 @@
+{
+  "name": "Windows 11 ARM64 Stealth (SM8650 12GB)",
+  "backend": "crosvm",
+  "hypervisor": "gunyah",
+  "protected_vm": "protected_without_firmware",
+
+  "memory_mb": 12288,
+  "swiotlb_mb": 256,
+  "cpu_count": 8,
+  "cpu_topology_auto": true,
+  "smt": true,
+  "pmu": true,
+
+  "hugepages": true,
+  "prepare_lend_mthp": "single",
+  "gunyah_dynamic_share": false,
+  "environment_variables": [
+    { "key": "DROIDVM_SHIM_PARCEL_MB", "value": "2048" }
+  ],
+
+  "usb": true,
+  "balloon": false,
+  "rng": false,
+
+  "screens": {
+    "simplefb": { "enabled": false, "exporter": "native", "input_enabled": true, "width": 1920, "height": 1080, "poll_hz": 120 },
+    "gpu-0":    { "enabled": true,  "exporter": "native", "input_enabled": true, "width": 1920, "height": 1080, "refresh_rate": 120, "dpi_h": 160, "dpi_v": 160 }
+  },
+  "display_blit_provider": "TURNIP",
+  "display_enabled": true,
+  "native_display_enabled": true,
+  "display_backend": "gpu",
+  "gpu_enabled": true,
+  "vnc_enabled": false,
+  "auto_up": false,
+
+  "serial_ports": [
+    { "hardware": "serial", "num": 1, "backend": "app_console", "console": false, "fixed": true },
+    { "hardware": "serial", "num": 2, "backend": "sink",        "console": false, "fixed": true },
+    { "hardware": "serial", "num": 3, "backend": "sink",        "console": false, "fixed": true },
+    { "hardware": "serial", "num": 4, "backend": "sink",        "console": false, "fixed": true },
+    { "hardware": "sbsa",   "num": 1, "backend": "app_console", "console": true,  "usb_slot": 0 }
+  ],
+
+  "networks": [
+    {
+      "pkg_network_ref": "net0",
+      "pkg_network": {
+        "schema": 2,
+        "name": "br-wifi",
+        "bridge_name": "br-wifi",
+        "bridge_type": "linux",
+        "uplink_mode": "l2",
+        "stp": false,
+        "auto_up": true,
+        "l2": { "uplink": "wlan0", "pseudo_bridge": true },
+        "l3": { "vlans": [] }
+      }
+    }
+  ],
+
+  "boot": {
+    "protocol": "uefi",
+    "uefi": {
+      "vars_enabled": true,
+      "vars": "",
+      "firmware": ""
+    }
+  }
+}

@@ -475,6 +475,11 @@ exit
                 reg add $pk /v HibernateEnabled        /t REG_DWORD /d 0 /f *> $null
                 reg add $pk /v HibernateEnabledDefault /t REG_DWORD /d 0 /f *> $null
             }
+            # Keep RTC in UTC so UTC+N boot clock skew never rejects driver cert NotBefore
+            reg add "HKLM\DVMOFF\$cs\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f *> $null
+            # Disable CI driver blocklist & WHQL enforcement
+            reg add "HKLM\DVMOFF\$cs\Control\CI\Config" /v VulnerableDriverBlocklistEnable /t REG_DWORD /d 0 /f *> $null
+            reg add "HKLM\DVMOFF\$cs\Control\CI\Policy" /v WhqlSettings /t REG_DWORD /d 0 /f *> $null
             # Enable RDP (offline): fDenyTSConnections=0. The firewall rule is opened separately at first boot by setup-ssh.ps1.
             $tk = "HKLM\DVMOFF\$cs\Control\Terminal Server"
             reg query $tk *> $null
@@ -507,6 +512,9 @@ exit
         $rk = "HKLM\DVMSOFT\Microsoft\Windows\CurrentVersion\ReserveManager"
         Show-CommandLine "reg add" @($rk, "/v", "ShippedWithReserves", "/t", "REG_DWORD", "/d", "0", "/f")
         reg add $rk /v ShippedWithReserves /t REG_DWORD /d 0 /f *> $null
+        # Disable PnP / user-mode driver signature prompts
+        reg add "HKLM\DVMSOFT\Microsoft\Driver Signing" /v Policy /t REG_BINARY /d 00 /f *> $null
+        reg add "HKLM\DVMSOFT\Policies\Microsoft\Windows NT\Driver Signing" /v BehaviorOnFailedVerify /t REG_DWORD /d 0 /f *> $null
     } catch {
         Write-Host "  (skipping Reserved Storage disable: $($_.Exception.Message))" -ForegroundColor DarkYellow
     } finally {
@@ -520,8 +528,13 @@ exit
     Write-Host "[boot] bcdboot + BCD ..."
     Invoke-ExternalCommand -FilePath "bcdboot" -ArgumentList @("$W\Windows", "/s", $S, "/f", "UEFI") -OutNull -What "bcdboot"
     $BCD = "$S\EFI\Microsoft\Boot\BCD"
+    foreach ($obj in @("{default}", "{bootmgr}", "{globalsettings}", "{bootloadersettings}")) {
+        & bcdedit /store $BCD /set $obj testsigning on *> $null
+        & bcdedit /store $BCD /set $obj nointegritychecks on *> $null
+    }
     Invoke-ExternalCommand -FilePath "bcdedit" -ArgumentList @("/store", $BCD, "/set", "{default}", "testsigning", "on") -OutNull -What "bcdedit testsigning"
     Invoke-ExternalCommand -FilePath "bcdedit" -ArgumentList @("/store", $BCD, "/set", "{default}", "nointegritychecks", "on") -OutNull -What "bcdedit nointegritychecks"
+    Invoke-ExternalCommand -FilePath "bcdedit" -ArgumentList @("/store", $BCD, "/set", "{default}", "loadoptions", "DISABLE_INTEGRITY_CHECKS") -OutNull -What "bcdedit loadoptions"
 
     # === 7b) Emergency Management Services (EMS/SAC over the SBSA UART) ===
     # Turns the guest into an out-of-band serial console (SAC> prompt) on the app's SBSA
