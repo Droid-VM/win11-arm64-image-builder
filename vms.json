@@ -19,6 +19,16 @@
   "balloon": false,
   "rng": true,
 
+  "peripherals": [
+    {
+      "type": "VIRTIO_SOUND",
+      "endpoints": [
+        { "mode": "SPEAKER", "host_device": "DEFAULT|system default", "host_label": "" },
+        { "mode": "MICROPHONE", "host_device": "DEFAULT|system default", "host_label": "" }
+      ]
+    }
+  ],
+
   "screens": {
     "simplefb": { "enabled": true,  "exporter": "native", "input_enabled": true, "width": 1280, "height": 720, "poll_hz": 60 },
     "gpu-0":    { "enabled": false, "exporter": "native", "input_enabled": true, "width": 1280, "height": 720, "refresh_rate": 60, "dpi_h": 160, "dpi_v": 160 }
